@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>SQL 列表生成器 · 单引号与逗号</title>
+<style>
+:root{--ink:#173538;--muted:#597174;--line:#d7e3df;--bg:#f3f7f6;--green:#096959;--mint:#e0f3eb;--code:#132f37;--mono:Consolas,"SFMono-Regular","Liberation Mono",monospace}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Microsoft YaHei UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+main{width:min(1280px,94%);margin:0 auto;padding:clamp(25px,5vh,55px) 0 36px}
+h1,h2,p{margin:0}
+header,.title,.actions,.bar,.controls,.row,.counts,.footer,.mode,.check,button,.badge,.step,.logo{display:flex;align-items:center}
+header,.bar,.row,.footer{justify-content:space-between;gap:12px}
+.title{gap:16px}
+h1{font-size:clamp(24px,2.4vw,30px);line-height:1.32;letter-spacing:.2px;font-weight:700}
+.title p{margin-top:5px;color:var(--muted);font-size:14px}
+.logo{width:54px;height:54px;flex:none;border-radius:15px;background:var(--green);justify-content:center;color:white}
+svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.logo svg{width:32px;height:32px;stroke-width:1.65}
+.badge{flex:none;gap:7px;border-radius:30px;padding:6px 13px;color:var(--green);background:var(--mint);font-size:13px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:28px}
+.card{min-width:0;border:1px solid var(--line);border-radius:17px;padding:20px;background:white;box-shadow:0 3px 10px #1f413905}
+h2{display:flex;gap:10px;align-items:center;font-size:18px;font-weight:700;line-height:1.4;white-space:nowrap}
+.step{justify-content:center;background:var(--mint);color:var(--green);font:600 15px var(--mono);width:27px;height:27px;border-radius:8px}
+button,select,input{font:inherit;color:inherit}
+button,select,.field input{border:1px solid #cadbd6;background:white;font-size:14px;border-radius:8px;min-height:36px}
+button{gap:6px;justify-content:center;padding:6px 12px;cursor:pointer;color:#205b54;font-weight:600;transition:background-color .14s}
+button:hover:not(:disabled){background:#ebf7f3;border-color:#8fc3b5}
+button.primary{background:var(--green);border-color:var(--green);color:white;padding-inline:16px}
+button.primary:hover:not(:disabled){background:#085649}
+button:disabled{cursor:default;opacity:.5}
+button.primary:disabled{opacity:.7}
+:focus-visible{outline:3px solid #57baa1;outline-offset:2px}
+.actions{gap:8px}
+.controls{margin:17px 0 14px;min-height:36px;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
+.check,.checks,.field{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.check,.field,select{font-size:13px;color:#365858}
+.checks{gap:14px}
+input[type=checkbox]{margin:0;width:15px;height:15px;accent-color:var(--green)}
+.check,select,input[type=checkbox]{cursor:pointer}
+select{padding:5px 7px;border-color:var(--line)}
+.mode{padding:3px;border-radius:9px;background:#edf3f1;gap:2px;min-height:36px}
+.mode label{position:relative;cursor:pointer}
+.mode span{display:block;line-height:30px;border-radius:6px;padding:0 12px;font-size:13px;color:#4e6766;white-space:nowrap}
+.mode input{opacity:0;position:absolute;inset:0;margin:0;width:100%;height:100%;cursor:pointer}
+.mode input:checked+span{background:white;color:var(--green);font-weight:700;box-shadow:0 1px 4px #142b2821}
+.mode input:focus-visible+span{outline:2px solid #57baa1}
+.editor{display:flex;flex-direction:column;min-width:0;border-radius:11px;border:1px solid #d1dfdc;background:#fafcfb;overflow:hidden}
+.editor:focus-within{border-color:#319881;box-shadow:0 0 0 3px #31988120}
+.editorHead{display:flex;align-items:center;justify-content:space-between;min-height:43px;padding:5px 15px;border-bottom:1px solid #e0eae6;color:#637b79;font-size:12px;gap:8px}
+.tag{font:600 12px var(--mono);letter-spacing:1px;display:inline-flex;align-items:center;gap:7px}
+.tag:before{content:"";height:7px;width:7px;border-radius:50%;background:#77a69b}
+textarea{display:block;padding:15px 16px;resize:vertical;background:transparent;width:100%;border:none;outline:none!important;min-height:175px;height:clamp(260px,39vh,490px);font:15px/1.8 var(--mono);color:var(--ink);overflow:auto;tab-size:4}
+textarea::placeholder{color:#7e918f;opacity:1}
+.code{background:var(--code);border-color:var(--code);color:#cbf8e4;color-scheme:dark}
+.code .editorHead{border-color:#315058;color:#bfd8d6}
+.code textarea{color:#caf8df;font-size:14px;line-height:1.93}
+.code textarea::placeholder{color:#91afaf}
+.code .tag{color:#93ead0}
+.code .tag:before{background:#62dfb2}
+.field{color:#d6ebe7;font-size:12px}
+.field input{min-height:28px;height:28px;width:135px;font:14px var(--mono);border-color:#5a7b7b;background:#1e434a;color:white;padding:2px 8px}
+.footer{min-height:26px;flex-wrap:wrap;margin-top:14px;font-size:13px;color:var(--muted);gap:6px 12px}
+.counts{flex-wrap:wrap;gap:14px}
+.counts span{display:inline-flex;align-items:baseline;gap:5px}
+strong{font:700 17px var(--mono);color:var(--green)}
+#feedback{color:var(--green);font-weight:600}
+#feedback.error{color:#a34128}
+.note{font-size:13px;color:var(--muted);display:flex;align-items:flex-start;gap:7px;margin:16px 2px}
+.note svg{margin-top:2px}
+kbd{font:12px var(--mono);border-radius:4px;padding:2px 5px;background:#fff;border:1px solid var(--line);color:#375452}
+details{border:1px solid var(--line);border-radius:12px;background:white;margin-top:16px;padding:12px 18px;font-size:14px}
+summary{cursor:pointer;font-weight:600;color:var(--green)}
+#duplicates{max-height:200px;overflow:auto;margin:10px 0 0;font:14px/1.8 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+@media(min-width:961px) and (max-width:1090px){
+.card{padding:16px}.mode span{padding:0 8px}.checks{gap:9px}.actions{gap:5px}button{padding-inline:8px}
+}
+@media(max-width:960px){
+main{width:min(720px,94%);padding-top:25px}.grid{grid-template-columns:minmax(0,1fr);gap:16px;margin-top:22px}
+textarea{height:210px;min-height:120px}.badge{font-size:0;gap:0;padding:8px}.badge svg{width:20px;height:20px}
+}
+@media(max-width:570px){
+main{padding:19px 0}.card{padding:14px}.logo{width:40px;height:40px;border-radius:12px}.logo svg{width:26px;height:26px}
+.title{gap:10px;align-items:flex-start}.title p{font-size:13px}.badge{display:none}
+.bar{gap:8px;flex-wrap:wrap}h2{font-size:16px;gap:7px}.step{width:23px;height:23px}
+.actions{gap:6px}button,button.primary{font-size:13px;padding:5px 9px;gap:4px}.actions svg{width:15px}
+.mode span{padding:0 7px}.controls{gap:8px;margin:13px 0}.checks{gap:9px}.check,select,.mode span{font-size:12px}
+textarea,.code textarea{padding:10px 12px;height:173px;font-size:13px}.editorHead{padding-inline:12px}.footer{margin-top:10px}
+.note{font-size:12px}.note .shortcut{display:none}
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="title">
+      <div class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="m10 8-8 8 8 8M22 8l8 8-8 8M18.5 5l-5 22"/></svg></div>
+      <div><h1>SQL 列表生成器</h1><p>粘贴 SKU、订单号或其他数据，自动加上英文单引号和逗号。</p></div>
+    </div>
+    <span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM8 12l3 3 5-6"/></svg>仅在本机处理</span>
+  </header>
+  <div class="grid">
+    <section class="card" aria-labelledby="sourceTitle">
+      <div class="bar">
+        <h2 id="sourceTitle"><span class="step">1</span>粘贴数据</h2>
+        <div class="actions">
+          <button id="sample"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h4"/></svg>填入示例</button>
+          <button id="clear" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 14q0 1 1 1h10q1 0 1-1l1-14M10 10v7m4-7v7"/></svg>清空</button>
+        </div>
+      </div>
+      <div class="controls">
+        <label class="check">分隔方式
+          <select id="delimiter">
+            <option value="auto">自动识别</option>
+            <option value="comma">保留空格</option>
+            <option value="cell">仅换行和 Tab</option>
+          </select>
+        </label>
+        <div class="checks">
+          <label class="check"><input type="checkbox" id="skip">跳过首行</label>
+          <label class="check"><input type="checkbox" id="dedup">去除重复项</label>
+        </div>
+      </div>
+      <div class="editor">
+        <div class="editorHead"><span class="tag" id="srcTag">输入示例</span><span id="splitHint">换行、空格、Tab、中英文逗号</span></div>
+        <textarea id="src" aria-label="原始数据" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" placeholder="USAN1098835&#10;USAN1116534&#10;USAN1116535&#10;US004-USAN1059328VNA&#10;USAN1057696B-2"></textarea>
+      </div>
+      <div class="footer">
+        <div class="counts" aria-live="polite"><span>识别 <strong id="total">0</strong> 项</span><span>重复 <strong id="repeated">0</strong> 项</span></div>
+        <span id="retention">保留原始顺序</span>
+      </div>
+    </section>
+    <section class="card" aria-labelledby="resultTitle">
+      <div class="bar">
+        <h2 id="resultTitle"><span class="step">2</span>生成结果</h2>
+        <div class="actions">
+          <button id="save" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></svg>保存</button>
+          <button id="copy" class="primary" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16q-2 0-2-2V5q0-2 2-2h9q2 0 2 2"/></svg><span id="copyText">复制结果</span></button>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="mode" role="radiogroup" aria-label="输出格式">
+          <label><input type="radio" name="mode" value="list" checked><span>仅列表</span></label>
+          <label><input type="radio" name="mode" value="in"><span>IN (…)</span></label>
+          <label><input type="radio" name="mode" value="where"><span>WHERE 条件</span></label>
+        </div>
+        <select id="width" aria-label="每行数量">
+          <option value="1">每行 1 项</option>
+          <option value="3" selected>每行 3 项</option>
+          <option value="5">每行 5 项</option>
+          <option value="10">每行 10 项</option>
+          <option value="0">全部一行</option>
+        </select>
+      </div>
+      <div class="editor code">
+        <div class="editorHead"><span class="tag" id="outTag">格式预览</span><span id="modeHint">粘贴到 IN 的括号内</span>
+          <label class="field" id="fieldWrap" hidden>字段名 <input id="field" value="ed_sku" placeholder="ed_sku" autocomplete="off" spellcheck="false" maxlength="180"></label>
+        </div>
+        <textarea id="out" readonly wrap="off" aria-label="SQL 生成结果" spellcheck="false"></textarea>
+      </div>
+      <div class="footer">
+        <div class="counts" aria-live="polite"><span>输出 <strong id="size">0</strong> 项</span></div>
+        <span id="feedback" role="status"></span>
+      </div>
+    </section>
+  </div>
+  <details id="repeatBox" hidden><summary id="summary">查看重复项</summary><pre id="duplicates"></pre></details>
+  <div class="note">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/></svg>
+    <p>自动忽略空白项，保留前导零。名称里含空格时，选择“保留空格”。<span class="shortcut">按 <kbd>Ctrl</kbd> + <kbd>Enter</kbd> 复制结果。</span></p>
+  </div>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const src=$('src'), out=$('out'), example=src.placeholder;
+let copyTimer, revision=0;
+
+// Read a tab-separated selection from Excel. A cell may contain quoted line breaks.
+function cellsOf(text) {
+  const rows=[[]];
+  let cell='', inQuotes=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(inQuotes){
+      if(c==='"' && text[i+1]==='"'){cell+='"';i++;}
+      else if(c==='"'){inQuotes=false;}
+      else cell+=c;
+    } else if(c==='"' && !cell && /^"(?:[^"]|"")*"(?=[\t\n]|$)/.test(text.slice(i))){
+      inQuotes=true;
+    } else if(c==='\t'||c==='\n'){
+      rows[rows.length-1].push(cell);
+      cell='';
+      if(c==='\n')rows.push([]);
+    } else cell+=c;
+  }
+  rows[rows.length-1].push(cell);
+  return rows;
+}
+
+function valuesOf(input, split, skip) {
+  let text=input.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
+  if(!text.trim())return [];
+  // Accept Markdown tables, keeping the first data row unless explicitly skipped.
+  if(/^[ \t]*\|.*\|[ \t]*$/m.test(text)){
+    text=text.split('\n').map(line=>{
+      const m=/^\s*\|(.*)\|\s*$/.exec(line);
+      if(!m)return line;
+      const cols=m[1].split('|').map(s=>s.trim());
+      return cols.every(c=>/^:?-{2,}:?$/.test(c))?'':cols.join('\t');
+    }).join('\n');
+  }
+  const rows=cellsOf(text);
+  if(skip){
+    const first=rows.findIndex(row=>row.some(cell=>cell.trim()));
+    if(first>=0)rows.splice(first,1);
+  }
+  const delimiter=split==='auto'?/[\s,，、;；]/:split==='comma'?/[\r\n\t,，、;；]/:/[\r\n\t]/;
+  const single=/'((?:[^']|'')*)'/y, double=/"((?:[^"]|"")*)"/y;
+  const result=[];
+  for(const row of rows)for(const cell of row){
+    const s=cell.replace(/<br\s*\/?>/gi,'\n').trim();
+    let i=0;
+    while(i<s.length){
+      if(delimiter.test(s[i])||/\s/.test(s[i])){i++;continue;}
+      let value;
+      // Respect complete, already quoted values. An apostrophe within a name is literal.
+      if(s[i]==="'"||s[i]==='"'){
+        const re=s[i]==="'"?single:double;
+        re.lastIndex=i;
+        const match=re.exec(s);
+        if(match){
+          let end=re.lastIndex;
+          while(end<s.length && /\s/.test(s[end]) && !delimiter.test(s[end]))end++;
+          if(end===s.length || delimiter.test(s[end])){
+            value=re===single?match[1].replace(/''/g,"'").replace(/\\\\/g,'\\'):match[1].replace(/""/g,'"');
+            i=end;
+          }
+        }
+      }
+      if(value===undefined){
+        const start=i;
+        while(i<s.length&&!delimiter.test(s[i]))i++;
+        value=s.slice(start,i).trim();
+      }
+      if(value.trim())result.push(value);
+    }
+  }
+  return result;
+}
+
+// MySQL string literals with standard backslash escaping enabled.
+function quote(value) {
+  return "'"+value.replace(/\\/g,'\\\\').replace(/'/g,"''").replace(/\0/g,'\\0')+"'";
+}
+function formatSQL(values, mode, width, field) {
+  if(!values.length)return '';
+  const size=width||values.length, lines=[];
+  for(let i=0;i<values.length;i+=size)lines.push(values.slice(i,i+size).map(quote).join(', '));
+  if(mode==='list')return lines.join(',\n');
+  const prefix=mode==='where'?'WHERE '+field+' IN':'IN';
+  if(lines.length===1)return prefix+' ('+lines[0]+')';
+  return prefix+' (\n    '+lines.join(',\n    ')+'\n)';
+}
+function feedback(message, error=false) {
+  $('feedback').classList.toggle('error',error);
+  $('feedback').textContent=message;
+}
+function render(){
+  revision++;
+  clearTimeout(copyTimer);
+  $('copyText').textContent='复制结果';
+  const mode=document.querySelector('input[name="mode"]:checked').value;
+  const split=$('delimiter').value, width=Number($('width').value);
+  const field=$('field').value.trim(), dedup=$('dedup').checked;
+  const values=valuesOf(src.value,split,$('skip').checked), freq=new Map();
+  for(const val of values)freq.set(val,(freq.get(val)||0)+1);
+  const chosen=dedup?Array.from(freq.keys()):values;
+  const repeats=Array.from(freq).filter(pair=>pair[1]>1);
+  $('total').textContent=values.length;
+  $('repeated').textContent=values.length-freq.size;
+  $('retention').textContent=dedup?'去重后保留首次出现的顺序':'保留原始顺序';
+  $('repeatBox').hidden=!repeats.length;
+  $('summary').textContent='查看重复项（'+repeats.length+' 种，按原文区分大小写）';
+  $('duplicates').textContent=repeats.map(([val,n])=>val+'　× '+n).join('\n');
+  $('clear').disabled=!src.value;
+  $('splitHint').textContent={auto:'换行、空格、Tab、中英文逗号',comma:'换行、Tab、逗号和分号',cell:'仅换行和 Tab 分隔'}[split];
+  $('fieldWrap').hidden=mode!=='where';
+  $('modeHint').hidden=mode==='where';
+  $('modeHint').textContent=mode==='list'?'粘贴到 IN 的括号内':'粘贴到查询字段名后';
+  const invalid=mode==='where'&&!/^[A-Za-z_\u3400-\u9fff][A-Za-z0-9_$\u3400-\u9fff]*(?:\.[A-Za-z_\u3400-\u9fff][A-Za-z0-9_$\u3400-\u9fff]*)*$/.test(field);
+  $('field').setAttribute('aria-invalid',String(invalid));
+  $('srcTag').textContent=src.value?'TEXT':'输入示例';
+  $('outTag').textContent=src.value?'SQL':'格式预览';
+  out.placeholder=invalid||src.value?'':formatSQL(example.split('\n'),mode,width,field);
+  out.value=invalid?'':formatSQL(chosen,mode,width,field);
+  $('size').textContent=out.value?chosen.length:0;
+  $('save').disabled=$('copy').disabled=!out.value;
+  $('save').title=mode==='list'?'保存为 .txt 文件':'保存为 .sql 文件';
+  if(invalid)feedback('请输入字段名，例如 ed_sku 或 s.sku_code',true);
+  else if(!values.length)feedback(src.value.trim()?'未识别到数据，请检查分隔方式和首行选项':'粘贴后自动生成');
+  else feedback(mode==='where'?'可直接放在 FROM 表名之后':'已生成，可直接复制');
+}
+
+async function copyResult(){
+  if(!out.value)return;
+  const current=revision, text=out.value;
+  let copied=false;
+  try{
+    await navigator.clipboard.writeText(text);
+    copied=true;
+  }catch{
+    if(current!==revision)return;
+    const previous=document.activeElement;
+    out.focus();out.select();
+    try{copied=document.execCommand('copy');}catch{}
+    if(copied && previous)previous.focus({preventScroll:true});
+  }
+  if(current!==revision)return;
+  if(!copied){feedback('已选中结果，请按 Ctrl+C 复制。');return;}
+  $('copyText').textContent='已复制';
+  feedback('已复制 '+$('size').textContent+' 项');
+  clearTimeout(copyTimer);
+  copyTimer=setTimeout(()=>{$('copyText').textContent='复制结果';},2200);
+}
+$('save').addEventListener('click',()=>{
+  if(!out.value)return;
+  const a=document.createElement('a');
+  const ext=document.querySelector('input[name="mode"]:checked').value==='list'?'txt':'sql';
+  a.href=URL.createObjectURL(new Blob([out.value],{type:'text/plain;charset=utf-8'}));
+  a.download='sql_in_'+$('size').textContent+'.'+ext;
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+});
+$('copy').addEventListener('click',copyResult);
+$('sample').addEventListener('click',()=>{
+  if(src.value.trim()&&!confirm('用示例数据替换当前内容？'))return;
+  src.value=($('skip').checked?'SKU\n':'')+example;
+  render();
+});
+$('clear').addEventListener('click',()=>{
+  src.value='';render();src.focus();
+});
+for(const el of document.querySelectorAll('input,select,#src')){
+  el.addEventListener('input',render);
+}
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&!e.isComposing&&out.value){
+    e.preventDefault();copyResult();
+  }
+});
+if(window.matchMedia('(max-width: 570px)').matches)$('width').value='1';
+render();
+</script>
+</body>
+</html>
